@@ -1,7 +1,8 @@
 BUILD_DIR := build
 CUDA_ARCH ?= 75
 
-.PHONY: all configure build test test-naive test-shared test-shuffle bench clean
+.PHONY: all configure build test test-naive test-shared test-shuffle bench \
+       profile-naive profile-shared profile-shuffle clean
 
 all: build
 
@@ -27,6 +28,15 @@ test-shuffle: build
 
 bench: build
 	./$(BUILD_DIR)/bench_reduce
+
+profile-naive: build
+	ncu --set full ./$(BUILD_DIR)/test_reduce_naive
+
+profile-shared: build
+	ncu --set full ./$(BUILD_DIR)/test_reduce_shared
+
+profile-shuffle: build
+	ncu --set full ./$(BUILD_DIR)/test_reduce_shuffle
 
 clean:
 	rm -rf $(BUILD_DIR)

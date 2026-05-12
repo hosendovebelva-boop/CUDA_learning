@@ -7,6 +7,8 @@
 1. **Day 1 — Naive Reduce**: 建立 baseline，理解没有 block 内并行归约的低效
 2. **Day 2 — Shared Memory Reduce**: 学习 shared memory 和 block 内树形归约
 3. **Day 3 — Warp Shuffle Reduce**: 学习 warp 级别 shuffle 指令，最高效的线程间通信
+4. **Day 4 — Enhanced Benchmark**: 完善 benchmark，学习有效带宽、per-run 统计（avg/min/max）
+5. **Day 5 — Nsight Compute Profiling**: 使用 Nsight Compute 分析 kernel 性能瓶颈
 
 ## 核心概念
 
@@ -44,8 +46,13 @@ make test-naive
 make test-shared
 make test-shuffle
 
-# 运行性能对比
+# 运行性能对比（含 avg/min/max/bandwidth）
 make bench
+
+# Nsight Compute profiling
+make profile-naive
+make profile-shared
+make profile-shuffle
 
 # 清理
 make clean
@@ -67,8 +74,8 @@ ParallelReduce/
 │   ├── reduce_shared.cuh/cu # Day2: shared memory reduce
 │   └── reduce_shuffle.cuh/cu# Day3: warp shuffle reduce
 ├── tests/                   # 每天的正确性测试
-├── benchmarks/              # 统一性能对比
-└── docs/                    # 问答 + 练习
+├── benchmarks/              # 统一性能对比（含有效带宽统计）
+└── docs/                    # 问答 + 练习 + profiling 模板
 ```
 
 ## 进一步学习
@@ -77,3 +84,4 @@ ParallelReduce/
 - [CUB Library — DeviceReduce](https://nvlabs.github.io/cub/structcub_1_1_device_reduce.html)
 - `docs/questions.md` — 必答问题与参考答案
 - `docs/exercises.md` — 渐进式练习
+- `docs/profiling.md` — Nsight Compute profiling 记录模板
