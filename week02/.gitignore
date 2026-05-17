@@ -1,12 +1,16 @@
 build/
+.claude/
 *.o
 *.a
 *.so
 *.dylib
 *.dll
 *.exe
+*.out
+*.cubin
+*.fatbin
+*.ptx
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 compile_commands.json
-
