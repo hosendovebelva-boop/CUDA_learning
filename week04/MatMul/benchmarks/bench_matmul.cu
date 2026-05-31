@@ -6,10 +6,15 @@
 #include "matmul_register.cuh"
 #include "matmul_cublas.cuh"
 
+#include <cuda_profiler_api.h>
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <functional>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 /*
@@ -70,6 +75,69 @@ static float tflops_of(int M, int N, int K, float ms) {
     double flops = 2.0 * M * N * K;
     double seconds = static_cast<double>(ms) * 1e-3;
     return static_cast<float>(flops / seconds / 1e12);
+}
+
+static void print_usage(const char* prog) {
+    std::printf(
+        "Usage:\n"
+        "  %s\n"
+        "  %s --profile --kernel {naive|tiled|register|cublas} "
+        "[--m M --n N --k K --warmup W]\n",
+        prog, prog);
+}
+
+static int parse_int_arg(const char* value, const char* name, int min_value) {
+    char* end = nullptr;
+    long parsed = std::strtol(value, &end, 10);
+    if (value[0] == '\0' || *end != '\0' || parsed < min_value || parsed > 1'000'000) {
+        throw std::runtime_error(std::string("invalid ") + name + ": " + value);
+    }
+    return static_cast<int>(parsed);
+}
+
+static LaunchFunc launch_for_kernel(const std::string& kernel) {
+    if (kernel == "naive") {
+        return launch_matmul_naive;
+    }
+    if (kernel == "tiled") {
+        return launch_matmul_tiled;
+    }
+    if (kernel == "register") {
+        return launch_matmul_register;
+    }
+    if (kernel == "cublas") {
+        return launch_matmul_cublas;
+    }
+    throw std::runtime_error("unknown kernel: " + kernel);
+}
+
+void run_profile_kernel(const std::string& kernel, int M, int N, int K, int warmup) {
+    std::size_t na = static_cast<std::size_t>(M) * K;
+    std::size_t nb = static_cast<std::size_t>(K) * N;
+    std::size_t nc = static_cast<std::size_t>(M) * N;
+
+    std::printf("Profile mode: kernel=%s M=%d N=%d K=%d warmup=%d\n",
+                kernel.c_str(), M, N, K, warmup);
+
+    auto hA = generate_matrix(M, K);
+    auto hB = generate_matrix(K, N);
+    DeviceBuffer<float> dA(na), dB(nb), dC(nc);
+    CUDA_CHECK(cudaMemcpy(dA.get(), hA.data(), na * sizeof(float), cudaMemcpyHostToDevice));
+    CUDA_CHECK(cudaMemcpy(dB.get(), hB.data(), nb * sizeof(float), cudaMemcpyHostToDevice));
+
+    auto launch = launch_for_kernel(kernel);
+    for (int i = 0; i < warmup; ++i) {
+        launch(dA.get(), dB.get(), dC.get(), M, N, K);
+    }
+    CUDA_CHECK(cudaDeviceSynchronize());
+
+    CUDA_CHECK(cudaMemset(dC.get(), 0, nc * sizeof(float)));
+    CUDA_CHECK(cudaProfilerStart());
+    launch(dA.get(), dB.get(), dC.get(), M, N, K);
+    CUDA_CHECK(cudaDeviceSynchronize());
+    CUDA_CHECK(cudaProfilerStop());
+
+    std::printf("Profile launch completed.\n");
 }
 
 void run_benchmark(int M, int N, int K, int warmup, int repeat, bool run_naive) {
@@ -134,7 +202,53 @@ void run_benchmark(int M, int N, int K, int warmup, int repeat, bool run_naive) 
     std::printf("\n");
 }
 
-int main() {
+int main(int argc, char** argv) {
+    bool profile_mode = false;
+    std::string kernel;
+    int profile_m = 1024;
+    int profile_n = 1024;
+    int profile_k = 1024;
+    int profile_warmup = 1;
+
+    try {
+        for (int i = 1; i < argc; ++i) {
+            if (std::strcmp(argv[i], "--help") == 0 || std::strcmp(argv[i], "-h") == 0) {
+                print_usage(argv[0]);
+                return 0;
+            } else if (std::strcmp(argv[i], "--profile") == 0) {
+                profile_mode = true;
+            } else if (std::strcmp(argv[i], "--kernel") == 0 && i + 1 < argc) {
+                kernel = argv[++i];
+            } else if (std::strcmp(argv[i], "--m") == 0 && i + 1 < argc) {
+                profile_m = parse_int_arg(argv[++i], "--m", 1);
+            } else if (std::strcmp(argv[i], "--n") == 0 && i + 1 < argc) {
+                profile_n = parse_int_arg(argv[++i], "--n", 1);
+            } else if (std::strcmp(argv[i], "--k") == 0 && i + 1 < argc) {
+                profile_k = parse_int_arg(argv[++i], "--k", 1);
+            } else if (std::strcmp(argv[i], "--warmup") == 0 && i + 1 < argc) {
+                profile_warmup = parse_int_arg(argv[++i], "--warmup", 0);
+            } else {
+                std::fprintf(stderr, "Unknown or incomplete argument: %s\n", argv[i]);
+                print_usage(argv[0]);
+                return 2;
+            }
+        }
+
+        if (profile_mode) {
+            if (kernel.empty()) {
+                std::fprintf(stderr, "--profile requires --kernel\n");
+                print_usage(argv[0]);
+                return 2;
+            }
+            run_profile_kernel(kernel, profile_m, profile_n, profile_k, profile_warmup);
+            return 0;
+        }
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "%s\n", e.what());
+        print_usage(argv[0]);
+        return 2;
+    }
+
     cudaDeviceProp prop;
     CUDA_CHECK(cudaGetDeviceProperties(&prop, 0));
 

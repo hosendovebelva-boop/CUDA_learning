@@ -38,8 +38,8 @@
 | 版本 | TFLOPS | 相对 cuBLAS | 相对峰值 |
 |------|-------:|-----------:|--------:|
 | naive | 0.32 | 11% | 6% |
-| tiled | 0.53 | 18% | 11% |
-| register | 1.37 | 47% | 27% |
+| tiled | 0.59 | 20% | 12% |
+| register | 1.38 | 47% | 27% |
 | cuBLAS | 2.92 | 100% | 58% |
 
 排序符合预期：**cuBLAS > register > tiled > naive**。每一步优化都把瓶颈往后推一层。
@@ -58,6 +58,7 @@ make clean      # 清理
 ```bash
 make test-tiled
 make profile-tiled   # 需要 Nsight Compute (ncu)，可能需要权限
+make profile-bench-tiled   # 采集 1024³ benchmark kernel 的 Nsight 指标
 ```
 
 ## 面试要点（本周必答）
