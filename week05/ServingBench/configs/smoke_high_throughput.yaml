@@ -1,0 +1,13 @@
+# Smoke version of high_throughput: higher arrival pressure and concurrency, short outputs.
+scenario: smoke_high_throughput
+
+workload:
+  total_requests: 16
+  request_rate: inf
+  max_concurrency: 4
+  prompt_length_distribution: fixed_128
+  output_length_distribution: fixed_32
+
+measurement:
+  warmup_runs: 0
+  repeats: 1

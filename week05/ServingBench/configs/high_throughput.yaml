@@ -1,0 +1,13 @@
+# Scenario 2 — High throughput (plan §2 row 2, Day 3).
+# High request rate + high concurrency, medium prompt/output.
+# Watch: as TPS rises, how badly does p95 latency / TPOT degrade?
+# Run the request-rate / max-concurrency sweep by copying this file and editing the
+# two values (e.g. request_rate: 4 / 8 / inf ; max_concurrency: 16 / 64 / 256).
+scenario: high_throughput
+
+workload:
+  total_requests: 512
+  request_rate: inf          # saturate the server
+  max_concurrency: 64
+  prompt_length_distribution: fixed_512
+  output_length_distribution: fixed_256

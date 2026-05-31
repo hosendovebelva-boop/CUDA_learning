@@ -1,0 +1,14 @@
+# Smoke version of low_latency for this 6 GB GTX 1660 SUPER host.
+# Keeps the workload shape, but reduces request/output counts so a real run finishes quickly.
+scenario: smoke_low_latency
+
+workload:
+  total_requests: 8
+  request_rate: 1
+  max_concurrency: 2
+  prompt_length_distribution: fixed_64
+  output_length_distribution: fixed_32
+
+measurement:
+  warmup_runs: 0
+  repeats: 1

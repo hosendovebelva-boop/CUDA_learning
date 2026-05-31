@@ -1,0 +1,20 @@
+# Scenario 5 — Batching comparison (plan §2 row 5, Day 3).
+# static batching baseline vs continuous batching under online arrival.
+#
+# This single file sets batching_mode: static, which makes run_benchmark.py invoke the
+# OFFLINE `vllm bench throughput` (a fixed batch, no live server, no per-request arrival)
+# — the "static batching" arm. For the "continuous batching" arm, reuse high_throughput
+# .yaml (batching_mode: continuous, online `vllm bench serve`) and compare:
+#   - static (offline) reports peak tokens/s only.
+#   - continuous (online) reports tokens/s AND TTFT/TPOT/p95 under real arrival.
+# See docs/workload_design.md for why a fixed-batch number is not real online serving.
+scenario: batching_compare
+
+engine:
+  batching_mode: static     # -> offline vllm bench throughput
+
+workload:
+  total_requests: 512
+  prompt_length_distribution: fixed_512
+  output_length_distribution: fixed_256
+  # request_rate / max_concurrency are ignored in the offline (static) arm

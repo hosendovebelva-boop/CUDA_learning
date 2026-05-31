@@ -1,0 +1,61 @@
+# Canonical base config (plan §3), adapted to this host.
+#
+# Host: NVIDIA GTX 1660 SUPER, 6 GB, Turing (sm_75). bf16 is inefficient on Turing and
+# 6 GB is tight, so the default model is Qwen/Qwen2.5-0.5B-Instruct in fp16. Scenario files
+# (low_latency.yaml, ...) override only the keys that differ from this base.
+#
+# Reproducibility rule (plan): an experiment must be reconstructable from this file
+# alone — never from an ad-hoc command line. environment.* records the versions used
+# for the 2026-05-31 smoke runs.
+
+scenario: base
+
+model:
+  name: Qwen/Qwen2.5-0.5B-Instruct
+  dtype: float16            # overrides plan's bfloat16 (Turing has no efficient bf16)
+  max_model_len: 4096
+
+engine:
+  name: vllm               # vllm | sglang
+  version: 0.22.0
+  host: 127.0.0.1
+  port: 8000
+  endpoint: /v1/completions
+  gpu_memory_utilization: 0.85
+  prefix_caching: false
+  chunked_prefill: TBD
+  batching_mode: continuous   # continuous (online) | static (offline throughput baseline)
+
+environment:
+  gpu: NVIDIA GeForce GTX 1660 SUPER, 6144 MiB
+  gpu_count: 1
+  cuda: "13.2 reported by nvidia-smi"
+  driver: "595.71.05"
+  pytorch: "2.11.0+cu130"
+  triton: "3.6.0"
+
+workload:
+  total_requests: 256
+  request_rate: 4          # requests/sec; use "inf" to send all as fast as possible
+  max_concurrency: 32      # cap of in-flight requests (server-side queue otherwise)
+  burstiness: 1.0          # 1.0 = Poisson arrivals; <1 burstier, >1 smoother
+  request_arrival_pattern: steady
+  prompt_length_distribution: fixed_512    # fixed_N | uniform_LO_HI
+  output_length_distribution: fixed_128
+  shared_prefix_ratio: 0.0
+  long_context_ratio: 0.0
+  streaming: false
+  dataset_name: random     # random | custom
+  dataset_path: null       # required when dataset_name == custom
+  shared_prefix_tokens: 0  # -> vllm --random-prefix-len (shared tokens per request)
+
+measurement:
+  warmup_runs: 1
+  repeats: 3
+  raw_result: results/benchmark_results.csv
+  seed: 0
+  metric_percentiles: "50,95,99"
+  percentile_metrics: "ttft,tpot,itl,e2el"
+
+cost:
+  gpu_hourly_usd: 1.20     # rented-GPU price assumption for cost / 1M tokens

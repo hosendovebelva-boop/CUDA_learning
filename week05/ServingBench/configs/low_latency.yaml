@@ -1,0 +1,11 @@
+# Scenario 1 — Low latency (plan §2 row 1, Day 1-2 baseline).
+# Low request rate, low concurrency, short prompt + short output.
+# Watch: is TTFT / TPOT stable and low?
+scenario: low_latency
+
+workload:
+  total_requests: 128
+  request_rate: 1
+  max_concurrency: 4
+  prompt_length_distribution: fixed_128
+  output_length_distribution: fixed_128

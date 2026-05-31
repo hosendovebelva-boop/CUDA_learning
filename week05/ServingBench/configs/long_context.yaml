@@ -1,0 +1,26 @@
+# Scenario 3 — Long context (plan §2 row 3, Day 4).
+# Long prompt, short output, LOW concurrency (KV cache is the limit on a 6 GB GPU).
+# Watch: TTFT (prefill-heavy), GPU memory, KV cache pressure.
+# long_context_ratio is recorded explicitly (plan acceptance rule).
+#
+# 3072-token prompts at fp16 0.5B: keep max_model_len >= prompt+output and concurrency
+# small or vLLM will reject requests / OOM. Raise max_model_len in benchmark_config.yaml
+# if you push prompts longer.
+scenario: long_context
+
+engine:
+  # long prompts need room; lower util headroom can help avoid OOM on 6 GB
+  gpu_memory_utilization: 0.85
+
+workload:
+  total_requests: 64
+  request_rate: 1
+  max_concurrency: 2
+  prompt_length_distribution: fixed_3072
+  output_length_distribution: fixed_128
+  long_context_ratio: 1.0
+  # Optionally use a realistic long shared document instead of random tokens:
+  #   make datasets   # writes datasets/long_context.jsonl
+  # then set:
+  # dataset_name: custom
+  # dataset_path: datasets/long_context.jsonl

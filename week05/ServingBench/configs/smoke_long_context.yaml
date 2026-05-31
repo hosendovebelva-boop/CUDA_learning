@@ -1,0 +1,14 @@
+# Smoke version of long_context: prefill-heavy prompts with low concurrency.
+scenario: smoke_long_context
+
+workload:
+  total_requests: 4
+  request_rate: 1
+  max_concurrency: 1
+  prompt_length_distribution: fixed_1024
+  output_length_distribution: fixed_32
+  long_context_ratio: 1.0
+
+measurement:
+  warmup_runs: 0
+  repeats: 1

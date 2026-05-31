@@ -1,0 +1,15 @@
+# Smoke version of shared_prefix: identical prefix plus varied random suffix.
+scenario: smoke_shared_prefix
+
+workload:
+  total_requests: 8
+  request_rate: 2
+  max_concurrency: 2
+  prompt_length_distribution: fixed_64
+  output_length_distribution: fixed_32
+  shared_prefix_tokens: 256
+  shared_prefix_ratio: 0.80
+
+measurement:
+  warmup_runs: 0
+  repeats: 1

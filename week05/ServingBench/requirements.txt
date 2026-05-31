@@ -1,0 +1,13 @@
+# --- harness dependencies (lightweight, installable on any box) ---
+pyyaml>=5.4
+tabulate>=0.9   # optional: prettier summary tables (summarize.py falls back without it)
+
+# --- serving engines (heavy, GPU; install one of these to run live benchmarks) ---
+# vLLM provides the `vllm bench serve` / `vllm bench throughput` CLI this harness wraps.
+#   pip install vllm
+# SGLang exposes an OpenAI-compatible server that `vllm bench serve` can target.
+#   pip install "sglang[all]"
+#
+# NOTE: this host is a 6 GB GTX 1660 SUPER (Turing / sm_75). vLLM officially targets
+# sm_70+; expect a tight fit. Use a small model (Qwen/Qwen2.5-0.5B-Instruct, fp16) and a
+# modest gpu_memory_utilization / max_model_len. See docs/benchmark_report.md limits.

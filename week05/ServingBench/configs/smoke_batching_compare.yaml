@@ -1,0 +1,14 @@
+# Smoke version of static batching baseline.
+scenario: smoke_batching_compare
+
+engine:
+  batching_mode: static
+
+workload:
+  total_requests: 16
+  prompt_length_distribution: fixed_128
+  output_length_distribution: fixed_32
+
+measurement:
+  warmup_runs: 0
+  repeats: 1
